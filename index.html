@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>우리의 AI, 어디쯤 와 있을까요?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0b12;
+    --surface: #13131e;
+    --card: #1a1a28;
+    --card-hover: #1f1f30;
+    --border: rgba(255,255,255,0.08);
+    --border-active: rgba(167,139,250,0.6);
+    --accent: #a78bfa;
+    --accent-dim: rgba(167,139,250,0.12);
+    --accent-glow: rgba(167,139,250,0.25);
+    --mint: #34d399;
+    --mint-dim: rgba(52,211,153,0.12);
+    --text: #f0f0f8;
+    --muted: #7070a0;
+    --muted2: #4a4a70;
+    --danger: #f87171;
+    --serif: 'Noto Serif KR', serif;
+    --sans: 'Noto Sans KR', sans-serif;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  /* Ambient glow */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -30vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80vw;
+    height: 60vh;
+    background: radial-gradient(ellipse at center, rgba(167,139,250,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--border);
+    z-index: 100;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--mint));
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 12px rgba(167,139,250,0.5);
+  }
+
+  /* Step indicator */
+  .step-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .step-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .step-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted2);
+    transition: var(--transition);
+  }
+  .step-dot.active { background: var(--accent); width: 20px; border-radius: 3px; }
+  .step-dot.done { background: var(--mint); }
+
+  /* Header */
+  .survey-header {
+    margin-bottom: 48px;
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-dim);
+    padding: 5px 12px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(167,139,250,0.2);
+  }
+  .header-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .survey-title {
+    font-family: var(--serif);
+    font-size: clamp(28px, 6vw, 40px);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .survey-title span { color: var(--accent); }
+  .survey-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .survey-meta {
+    display: flex;
+    gap: 16px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .meta-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  /* Sections */
+  .form-step { display: none; }
+  .form-step.active {
+    display: block;
+    animation: stepIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mint);
+    margin-bottom: 24px;
+  }
+  .section-label::before {
+    content: '';
+    display: block;
+    width: 18px; height: 1px;
+    background: var(--mint);
+  }
+
+  /* Questions */
+  .question {
+    margin-bottom: 36px;
+  }
+  .question-label {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .question-label .req {
+    color: var(--accent);
+    margin-left: 2px;
+  }
+  .question-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  /* Text inputs */
+  .field-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: var(--transition);
+    appearance: none;
+  }
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+    background: var(--card);
+  }
+  .field-input::placeholder { color: var(--muted2); }
+  textarea.field-input {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.6;
+  }
+
+  /* Radio options */
+  .radio-group { display: flex; flex-direction: column; gap: 8px; }
+  .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 14px;
+    color: var(--text);
+    user-select: none;
+  }
+  .radio-option:hover {
+    border-color: var(--border-active);
+    background: var(--card);
+  }
+  .radio-option input[type="radio"] { display: none; }
+  .radio-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--muted2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+  .radio-dot::after {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    transform: scale(0);
+    transition: var(--transition);
+  }
+  .radio-option.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text);
+  }
+  .radio-option.selected .radio-dot {
+    border-color: var(--accent);
+  }
+  .radio-option.selected .radio-dot::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Checkbox options */
+  .check-group { display: flex; flex-direction: column; gap: 8px; }
+  .check-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 14px;
+    color: var(--text);
+    user-select: none;
+  }
+  .check-option:hover {
+    border-color: var(--border-active);
+    background: var(--card);
+  }
+  .check-option input[type="checkbox"] { display: none; }
+  .check-box {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    border: 2px solid var(--muted2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+  .check-box svg { opacity: 0; transform: scale(0); transition: var(--transition); }
+  .check-option.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+  .check-option.selected .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-option.selected .check-box svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Category separator in checkbox group */
+  .check-category {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 4px 0 2px;
+    margin-top: 8px;
+  }
+
+  /* Scale input */
+  .scale-container { padding: 8px 0; }
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .scale-dots {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .scale-dot-btn {
+    flex: 1;
+    height: 48px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: var(--transition);
+    font-family: var(--sans);
+  }
+  .scale-dot-btn:hover {
+    border-color: var(--border-active);
+    color: var(--text);
+    background: var(--card);
+  }
+  .scale-dot-btn.selected {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(167,139,250,0.3);
+  }
+
+  /* Other input */
+  .other-field {
+    margin-top: 6px;
+    padding-left: 30px;
+    display: none;
+  }
+  .other-field.visible { display: block; }
+  .other-field input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: var(--transition);
+  }
+  .other-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  .other-field input::placeholder { color: var(--muted2); }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 40px;
+    gap: 12px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    border-radius: 100px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    border: none;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(167,139,250,0.3);
+  }
+  .btn-primary:hover {
+    background: #b89ffd;
+    box-shadow: 0 0 32px rgba(167,139,250,0.45);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: rgba(255,255,255,0.2);
+    background: var(--surface);
+  }
+  .btn-submit {
+    background: linear-gradient(135deg, var(--accent), var(--mint));
+    color: #fff;
+    box-shadow: 0 0 32px rgba(167,139,250,0.35);
+  }
+  .btn-submit:hover {
+    box-shadow: 0 0 40px rgba(167,139,250,0.5);
+    transform: translateY(-1px);
+  }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* Error */
+  .error-msg {
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 6px;
+    display: none;
+  }
+  .error-msg.visible { display: block; }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  /* Thank you */
+  .thankyou {
+    display: none;
+    text-align: center;
+    padding: 60px 20px;
+    animation: stepIn 0.4s ease;
+  }
+  .thankyou.active { display: block; }
+  .thankyou-icon {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: var(--mint-dim);
+    border: 1px solid rgba(52,211,153,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 32px;
+  }
+  .thankyou h2 {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .thankyou p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 3px; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .scale-dots { gap: 4px; }
+    .scale-dot-btn { height: 42px; font-size: 13px; }
+    .btn-row { flex-direction: column-reverse; }
+    .btn { width: 100%; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-track">
+  <div class="progress-fill" id="progressFill" style="width: 20%"></div>
+</div>
+
+<div class="wrapper">
+  <div class="step-meta">
+    <span id="stepLabel">기본 정보</span>
+    <div class="step-dots">
+      <div class="step-dot active" id="dot0"></div>
+      <div class="step-dot" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+      <div class="step-dot" id="dot4"></div>
+    </div>
+  </div>
+
+  <!-- Header (shown only on step 0) -->
+  <div class="survey-header" id="surveyHeader">
+    <div class="header-badge">사전 설문조사</div>
+    <h1 class="survey-title">우리의 AI,<br>어디쯤 <span>와 있을까요?</span></h1>
+    <p class="survey-desc">AI 활용스터디 사전 설문 · SNU 영어교육마스터과정 3기</p>
+    <div class="survey-meta">
+      <span class="meta-pill">📋 총 10문항</span>
+      <span class="meta-pill">⏱ 약 3분 소요</span>
+      <span class="meta-pill">✳ 모든 문항 필수</span>
+    </div>
+  </div>
+
+  <!-- Step 0: 기본 정보 -->
+  <div class="form-step active" id="step0">
+    <div class="question">
+      <div class="question-label">이메일 주소<span class="req">*</span></div>
+      <input type="email" class="field-input" id="q_email" placeholder="example@email.com">
+      <div class="error-msg" id="err_email">이메일을 입력해 주세요.</div>
+    </div>
+    <div class="question">
+      <div class="question-label">이름<span class="req">*</span></div>
+      <input type="text" class="field-input" id="q_name" placeholder="성함을 입력해 주세요">
+      <div class="error-msg" id="err_name">이름을 입력해 주세요.</div>
+    </div>
+    <div class="btn-row">
+      <span></span>
+      <button class="btn btn-primary" onclick="nextStep(0)">
+        다음
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 1: Section A -->
+  <div class="form-step" id="step1">
+    <div class="section-label">섹션 A — 사용 현황</div>
+
+    <div class="question">
+      <div class="question-label">AI 도구를 얼마나 자주 사용하시나요?<span class="req">*</span></div>
+      <div class="radio-group" id="q_freq">
+        <label class="radio-option">
+          <input type="radio" name="freq" value="거의 사용하지 않는다">
+          <div class="radio-dot"></div>
+          거의 사용하지 않는다 (월 1회 미만)
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="freq" value="가끔 사용한다">
+          <div class="radio-dot"></div>
+          가끔 사용한다 (월 1~3회)
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="freq" value="종종 사용한다">
+          <div class="radio-dot"></div>
+          종종 사용한다 (주 1~2회)
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="freq" value="자주 사용한다">
+          <div class="radio-dot"></div>
+          자주 사용한다 (주 3회 이상)
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="freq" value="매일 사용한다">
+          <div class="radio-dot"></div>
+          매일 사용한다
+        </label>
+      </div>
+      <div class="error-msg" id="err_freq">항목을 선택해 주세요.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="question">
+      <div class="question-label">사용 중인 AI 도구를 모두 선택해 주세요.<span class="req">*</span></div>
+      <div class="question-sub">유료 플랜 사용 시 해당 항목도 함께 선택해 주세요.</div>
+      <div class="check-group" id="q_tools">
+        <div class="check-category">💬 대화형 AI</div>
+        <label class="check-option"><input type="checkbox" value="ChatGPT (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>ChatGPT (무료)</label>
+        <label class="check-option"><input type="checkbox" value="ChatGPT Plus (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>ChatGPT Plus (유료)</label>
+        <label class="check-option"><input type="checkbox" value="Claude (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Claude (무료)</label>
+        <label class="check-option"><input type="checkbox" value="Claude Pro (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Claude Pro (유료)</label>
+        <label class="check-option"><input type="checkbox" value="Gemini (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Gemini (무료)</label>
+        <label class="check-option"><input type="checkbox" value="Google AI Pro (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Google AI Pro (유료)</label>
+        <div class="check-category">🔍 검색·리서치형 AI</div>
+        <label class="check-option"><input type="checkbox" value="Perplexity (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Perplexity (무료)</label>
+        <label class="check-option"><input type="checkbox" value="Perplexity Pro (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Perplexity Pro (유료)</label>
+        <label class="check-option"><input type="checkbox" value="Genspark (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Genspark (무료)</label>
+        <label class="check-option"><input type="checkbox" value="Genspark Plus (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Genspark Plus (유료)</label>
+        <div class="check-category">🎬 영상·이미지 생성 AI</div>
+        <label class="check-option"><input type="checkbox" value="Kling (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Kling (무료)</label>
+        <label class="check-option"><input type="checkbox" value="Kling Standard / Pro / Premier (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Kling Standard / Pro / Premier (유료)</label>
+        <div class="check-category">🛠 앱·웹 빌더 AI</div>
+        <label class="check-option"><input type="checkbox" value="Lovable (무료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Lovable (무료)</label>
+        <label class="check-option"><input type="checkbox" value="Lovable Pro (유료)"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>Lovable Pro (유료)</label>
+        <label class="check-option"><input type="checkbox" value="사용하는 도구 없음"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>사용하는 도구 없음</label>
+        <label class="check-option" id="tools_other_opt"><input type="checkbox" value="other_tools"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>기타</label>
+        <div class="other-field" id="tools_other_field"><input type="text" placeholder="직접 입력해 주세요" id="tools_other_text"></div>
+      </div>
+      <div class="error-msg" id="err_tools">최소 한 가지를 선택해 주세요.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="question">
+      <div class="question-label">AI를 주로 어떤 목적으로 사용하시나요? (해당하는 것 모두 선택)<span class="req">*</span></div>
+      <div class="check-group" id="q_purpose">
+        <label class="check-option"><input type="checkbox" value="수업 자료·교안 제작"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>수업 자료·교안 제작</label>
+        <label class="check-option"><input type="checkbox" value="문제·평가지 제작"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>문제·평가지 제작</label>
+        <label class="check-option"><input type="checkbox" value="학생 피드백 및 첨삭"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>학생 피드백 및 첨삭</label>
+        <label class="check-option"><input type="checkbox" value="영상·이미지·음성 콘텐츠 제작"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>영상·이미지·음성 콘텐츠 제작</label>
+        <label class="check-option"><input type="checkbox" value="번역 및 영작"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>번역 및 영작</label>
+        <label class="check-option"><input type="checkbox" value="정보 검색 및 요약"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>정보 검색 및 요약</label>
+        <label class="check-option"><input type="checkbox" value="업무·행정 처리"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>업무·행정 처리</label>
+        <label class="check-option"><input type="checkbox" value="연구·논문 작성 보조"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>연구·논문 작성 보조</label>
+        <label class="check-option"><input type="checkbox" value="other_purpose"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>기타</label>
+        <div class="other-field" id="purpose_other_field"><input type="text" placeholder="직접 입력해 주세요" id="purpose_other_text"></div>
+      </div>
+      <div class="error-msg" id="err_purpose">최소 한 가지를 선택해 주세요.</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="prevStep(1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        이전
+      </button>
+      <button class="btn btn-primary" onclick="nextStep(1)">
+        다음
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Section B -->
+  <div class="form-step" id="step2">
+    <div class="section-label">섹션 B — 활용 역량</div>
+
+    <div class="question">
+      <div class="question-label">AI 프롬프트 작성에 얼마나 자신 있으신가요?<span class="req">*</span></div>
+      <div class="scale-container">
+        <div class="scale-labels">
+          <span>전혀 자신 없음</span>
+          <span>매우 자신 있음</span>
+        </div>
+        <div class="scale-dots" id="q_confidence">
+          <button class="scale-dot-btn" onclick="selectScale('q_confidence', 1, this)">1</button>
+          <button class="scale-dot-btn" onclick="selectScale('q_confidence', 2, this)">2</button>
+          <button class="scale-dot-btn" onclick="selectScale('q_confidence', 3, this)">3</button>
+          <button class="scale-dot-btn" onclick="selectScale('q_confidence', 4, this)">4</button>
+          <button class="scale-dot-btn" onclick="selectScale('q_confidence', 5, this)">5</button>
+        </div>
+      </div>
+      <div class="error-msg" id="err_confidence">점수를 선택해 주세요.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="question">
+      <div class="question-label">AI를 영어 수업이나 교재 개발에 활용해 본 경험이 있으신가요?<span class="req">*</span></div>
+      <div class="radio-group" id="q_exp">
+        <label class="radio-option">
+          <input type="radio" name="exp" value="없다">
+          <div class="radio-dot"></div>
+          없다
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="exp" value="시도해봤지만 수업에 적용하지는 않았다">
+          <div class="radio-dot"></div>
+          시도해봤지만 수업에 적용하지는 않았다
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="exp" value="1~2회 적용해 봤다">
+          <div class="radio-dot"></div>
+          1~2회 적용해 봤다
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="exp" value="여러 번 꾸준히 활용하고 있다">
+          <div class="radio-dot"></div>
+          여러 번 꾸준히 활용하고 있다
+        </label>
+      </div>
+      <div class="error-msg" id="err_exp">항목을 선택해 주세요.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="question">
+      <div class="question-label">AI 활용 시 어렵거나 불편한 점은 무엇인가요? (해당하는 것 모두 선택)<span class="req">*</span></div>
+      <div class="check-group" id="q_difficulty">
+        <label class="check-option"><input type="checkbox" value="어떤 프롬프트를 써야 할지 모르겠다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>어떤 프롬프트를 써야 할지 모르겠다</label>
+        <label class="check-option"><input type="checkbox" value="결과물의 신뢰성·정확성이 걱정된다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>결과물의 신뢰성·정확성이 걱정된다</label>
+        <label class="check-option"><input type="checkbox" value="교육 현장에 어떻게 적용할지 막막하다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>교육 현장에 어떻게 적용할지 막막하다</label>
+        <label class="check-option"><input type="checkbox" value="저작권·윤리 문제가 걱정된다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>저작권·윤리 문제가 걱정된다</label>
+        <label class="check-option"><input type="checkbox" value="유료 서비스 비용 부담이 있다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>유료 서비스 비용 부담이 있다</label>
+        <label class="check-option"><input type="checkbox" value="한국어·영어 혼용 시 품질이 떨어진다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>한국어·영어 혼용 시 품질이 떨어진다</label>
+        <label class="check-option"><input type="checkbox" value="어려운 점이 없다"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>어려운 점이 없다</label>
+        <label class="check-option"><input type="checkbox" value="other_diff"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>기타</label>
+        <div class="other-field" id="diff_other_field"><input type="text" placeholder="직접 입력해 주세요" id="diff_other_text"></div>
+      </div>
+      <div class="error-msg" id="err_difficulty">최소 한 가지를 선택해 주세요.</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="prevStep(2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        이전
+      </button>
+      <button class="btn btn-primary" onclick="nextStep(2)">
+        다음
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Section C -->
+  <div class="form-step" id="step3">
+    <div class="section-label">섹션 C — 스터디 방향</div>
+
+    <div class="question">
+      <div class="question-label">앞으로 스터디에서 가장 배우고 싶은 주제를 1~2개 선택해 주세요.<span class="req">*</span></div>
+      <div class="check-group" id="q_topic">
+        <label class="check-option"><input type="checkbox" value="AI로 파닉스·말하기 수업 자료 만들기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 파닉스·말하기 수업 자료 만들기</label>
+        <label class="check-option"><input type="checkbox" value="AI로 초등 읽기 지문·활동지 제작하기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 초등 읽기 지문·활동지 제작하기</label>
+        <label class="check-option"><input type="checkbox" value="AI로 어휘 학습 게임·콘텐츠 만들기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 어휘 학습 게임·콘텐츠 만들기</label>
+        <label class="check-option"><input type="checkbox" value="AI로 문법 교재·수업 시퀀스 설계하기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 문법 교재·수업 시퀀스 설계하기</label>
+        <label class="check-option"><input type="checkbox" value="AI로 영어 평가 문항·테스트 제작하기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 영어 평가 문항·테스트 제작하기</label>
+        <label class="check-option"><input type="checkbox" value="AI로 고급 독해 지문 분석·활용하기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 고급 독해 지문 분석·활용하기</label>
+        <label class="check-option"><input type="checkbox" value="AI 프롬프트 작성법·활용 전략 익히기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI 프롬프트 작성법·활용 전략 익히기</label>
+        <label class="check-option"><input type="checkbox" value="AI로 나만의 교육용 도구·앱 만들기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI로 나만의 교육용 도구·앱 만들기</label>
+        <label class="check-option"><input type="checkbox" value="other_topic"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>기타</label>
+        <div class="other-field" id="topic_other_field"><input type="text" placeholder="직접 입력해 주세요" id="topic_other_text"></div>
+      </div>
+      <div class="error-msg" id="err_topic">최소 한 가지를 선택해 주세요.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="question">
+      <div class="question-label">스터디에서 선호하는 활동 방식은 무엇인가요? (1~2개 선택)<span class="req">*</span></div>
+      <div class="check-group" id="q_style">
+        <label class="check-option"><input type="checkbox" value="강사 시연 후 따라하기"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>강사 시연 후 따라하기</label>
+        <label class="check-option"><input type="checkbox" value="개인 실습 후 발표·공유"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>개인 실습 후 발표·공유</label>
+        <label class="check-option"><input type="checkbox" value="소그룹 토의 및 협업"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>소그룹 토의 및 협업</label>
+        <label class="check-option"><input type="checkbox" value="내 수업 자료 직접 제작"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>내 수업 자료 직접 제작</label>
+        <label class="check-option"><input type="checkbox" value="AI 도구 자유 탐색"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>AI 도구 자유 탐색</label>
+        <label class="check-option"><input type="checkbox" value="질의응답 중심 운영"><div class="check-box"><svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8.5 11,1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>질의응답 중심 운영</label>
+      </div>
+      <div class="error-msg" id="err_style">최소 한 가지를 선택해 주세요.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="question">
+      <div class="question-label">스터디 운영에 대해 의견을 남겨 주세요.<span class="req">*</span></div>
+      <div class="question-sub">개선 사항, 더 다루고 싶은 내용, 기타 건의사항을 자유롭게 적어 주세요.</div>
+      <textarea class="field-input" id="q_feedback" placeholder="자유롭게 작성해 주세요..."></textarea>
+      <div class="error-msg" id="err_feedback">의견을 입력해 주세요.</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="prevStep(3)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        이전
+      </button>
+      <button class="btn btn-submit" onclick="submitForm()">
+        제출하기
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Thank you -->
+  <div class="thankyou" id="thankyou">
+    <div class="thankyou-icon">✓</div>
+    <h2>응답해 주셔서 감사합니다!</h2>
+    <p>소중한 의견이 스터디 운영에<br>잘 반영되도록 하겠습니다. 🌿</p>
+  </div>
+</div>
+
+<script>
+  const steps = ['step0','step1','step2','step3'];
+  const stepNames = ['기본 정보', '섹션 A — 사용 현황', '섹션 B — 활용 역량', '섹션 C — 스터디 방향'];
+  const progresses = [20, 40, 65, 85, 100];
+  let current = 0;
+  const scaleValues = {};
+
+  function showStep(n) {
+    steps.forEach((s, i) => {
+      const el = document.getElementById(s);
+      el.classList.toggle('active', i === n);
+    });
+    for (let i = 0; i < 5; i++) {
+      const d = document.getElementById('dot' + i);
+      d.classList.remove('active', 'done');
+      if (i < n) d.classList.add('done');
+      else if (i === n) d.classList.add('active');
+    }
+    document.getElementById('progressFill').style.width = progresses[n] + '%';
+    document.getElementById('stepLabel').textContent = stepNames[n] || '';
+    document.getElementById('surveyHeader').style.display = n === 0 ? 'block' : 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    current = n;
+  }
+
+  // ── 이벤트 위임: 체크박스·라디오 클릭을 JS로만 처리 ──────────
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // 라디오 (단일 선택)
+    document.querySelectorAll('.radio-option').forEach(function(label) {
+      label.addEventListener('click', function(e) {
+        e.preventDefault();
+        const group = label.closest('.radio-group').id;
+        document.querySelectorAll('#' + group + ' .radio-option').forEach(function(o) {
+          o.classList.remove('selected');
+        });
+        label.classList.add('selected');
+        const errMap = { q_freq:'freq', q_exp:'exp' };
+        if (errMap[group]) hideError('err_' + errMap[group]);
+      });
+    });
+
+    // 체크박스 (다중 선택)
+    document.querySelectorAll('.check-option').forEach(function(label) {
+      label.addEventListener('click', function(e) {
+        e.preventDefault();
+        const group = label.closest('.check-group').id;
+        const isSelected = label.classList.contains('selected');
+
+        // 기타 여부 확인
+        const cb = label.querySelector('input[type="checkbox"]');
+        const otherFieldMap = {
+          'other_tools':   'tools_other_field',
+          'other_purpose': 'purpose_other_field',
+          'other_diff':    'diff_other_field',
+          'other_topic':   'topic_other_field'
+        };
+
+        if (isSelected) {
+          label.classList.remove('selected');
+          if (cb) cb.checked = false;
+          if (cb && otherFieldMap[cb.value]) {
+            document.getElementById(otherFieldMap[cb.value]).classList.remove('visible');
+          }
+        } else {
+          label.classList.add('selected');
+          if (cb) cb.checked = true;
+          if (cb && otherFieldMap[cb.value]) {
+            document.getElementById(otherFieldMap[cb.value]).classList.add('visible');
+          }
+        }
+
+        const errMap = { q_tools:'tools', q_purpose:'purpose', q_difficulty:'difficulty', q_topic:'topic', q_style:'style' };
+        if (errMap[group]) hideError('err_' + errMap[group]);
+      });
+    });
+
+  });
+
+  function selectRadio(el, group) {
+    document.querySelectorAll(`#${group} .radio-option`).forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    hideError('err_' + {q_freq:'freq', q_exp:'exp'}[group] || group.replace('q_',''));
+  }
+
+  function selectCheck(el, group) {
+    // label 클릭 시 내부 input이 이중으로 toggle되는 버그 방지
+    const isSelected = el.classList.contains('selected');
+    if (isSelected) {
+      el.classList.remove('selected');
+      const cb = el.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = false;
+    } else {
+      el.classList.add('selected');
+      const cb = el.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = true;
+    }
+    const errMap = { q_tools:'tools', q_purpose:'purpose', q_difficulty:'difficulty', q_topic:'topic', q_style:'style' };
+    if (errMap[group]) hideError('err_' + errMap[group]);
+  }
+
+  function selectScale(group, val, btn) {
+    scaleValues[group] = val;
+    document.querySelectorAll(`#${group} .scale-dot-btn`).forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    hideError('err_confidence');
+  }
+
+  function toggleOther(fieldId, el) {
+    const field = document.getElementById(fieldId);
+    // selectCheck 이후 호출되므로 이미 selected 상태가 반영된 뒤
+    if (el.classList.contains('selected')) {
+      field.classList.add('visible');
+    } else {
+      field.classList.remove('visible');
+      const input = field.querySelector('input[type="text"]');
+      if (input) input.value = '';
+    }
+  }
+
+  function showError(id) { document.getElementById(id).classList.add('visible'); }
+  function hideError(id) { const e = document.getElementById(id); if(e) e.classList.remove('visible'); }
+
+  function getChecked(group) {
+    return Array.from(document.querySelectorAll(`#${group} .check-option.selected input`)).map(i => i.value);
+  }
+  function getRadio(group) {
+    const el = document.querySelector(`#${group} .radio-option.selected input`);
+    return el ? el.value : null;
+  }
+
+  function validateStep(n) {
+    let ok = true;
+    if (n === 0) {
+      const email = document.getElementById('q_email').value.trim();
+      const name = document.getElementById('q_name').value.trim();
+      if (!email || !email.includes('@')) { showError('err_email'); ok = false; }
+      if (!name) { showError('err_name'); ok = false; }
+    } else if (n === 1) {
+      if (!getRadio('q_freq')) { showError('err_freq'); ok = false; }
+      if (!getChecked('q_tools').length) { showError('err_tools'); ok = false; }
+      if (!getChecked('q_purpose').length) { showError('err_purpose'); ok = false; }
+    } else if (n === 2) {
+      if (!scaleValues['q_confidence']) { showError('err_confidence'); ok = false; }
+      if (!getRadio('q_exp')) { showError('err_exp'); ok = false; }
+      if (!getChecked('q_difficulty').length) { showError('err_difficulty'); ok = false; }
+    } else if (n === 3) {
+      if (!getChecked('q_topic').length) { showError('err_topic'); ok = false; }
+      if (!getChecked('q_style').length) { showError('err_style'); ok = false; }
+      if (!document.getElementById('q_feedback').value.trim()) { showError('err_feedback'); ok = false; }
+    }
+    return ok;
+  }
+
+  function nextStep(n) {
+    if (!validateStep(n)) return;
+    showStep(n + 1);
+  }
+
+  function prevStep(n) {
+    showStep(n - 1);
+  }
+
+  // ★ 여기에 배포 후 받은 웹앱 URL을 붙여넣으세요
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzYvt7qNQkPoYX3sRrpe-5V3ZjVMOA1YSk9lO1_brqeTo3ppVA-J1MAAQhFIK3xuh_dMQ/exec';
+
+  async function submitForm() {
+    if (!validateStep(3)) return;
+
+    // 제출 버튼 로딩 상태
+    const submitBtn = document.querySelector('.btn-submit');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `
+      <svg style="animation:spin 1s linear infinite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+      </svg>
+      저장 중...`;
+
+    const toolsOther   = document.getElementById('tools_other_text').value;
+    const purposeOther = document.getElementById('purpose_other_text').value;
+    const diffOther    = document.getElementById('diff_other_text').value;
+    const topicOther   = document.getElementById('topic_other_text').value;
+
+    const data = {
+      email:        document.getElementById('q_email').value,
+      name:         document.getElementById('q_name').value,
+      frequency:    getRadio('q_freq'),
+      tools:        getChecked('q_tools').map(v => v === 'other_tools'   ? '기타: ' + toolsOther   : v),
+      purpose:      getChecked('q_purpose').map(v => v === 'other_purpose'? '기타: ' + purposeOther : v),
+      confidence:   scaleValues['q_confidence'],
+      experience:   getRadio('q_exp'),
+      difficulties: getChecked('q_difficulty').map(v => v === 'other_diff'? '기타: ' + diffOther    : v),
+      topics:       getChecked('q_topic').map(v => v === 'other_topic'   ? '기타: ' + topicOther   : v),
+      activityStyle:getChecked('q_style'),
+      feedback:     document.getElementById('q_feedback').value
+    };
+
+    try {
+      // FormData 방식으로 전송 (Apps Script CORS 우회)
+      const formData = new FormData();
+      formData.append('payload', JSON.stringify(data));
+
+      const response = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: formData
+      });
+
+      // 제출 완료 화면 전환
+      document.getElementById('progressFill').style.width = '100%';
+      document.getElementById('step3').classList.remove('active');
+      document.getElementById('surveyHeader').style.display = 'none';
+      document.querySelector('.step-meta').style.display = 'none';
+      document.getElementById('thankyou').classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    } catch (err) {
+      // 오류 시 버튼 복구
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `제출하기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`;
+      alert('제출 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      console.error(err);
+    }
+  }
+</script>
+</body>
+</html>
